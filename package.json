@@ -1,0 +1,36 @@
+{
+  "name": "tattvasilicon-web",
+  "version": "0.1.0",
+  "description": "TattvaSilicon business website",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "npx serve out",
+    "typecheck": "tsc --noEmit",
+    "build:map": "node scripts/worldmap.mjs",
+    "build:preview": "node preview/build.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/red-hat-display": "^6.0.0",
+    "@fontsource-variable/red-hat-text": "^6.0.0",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/three": "^0.188.0",
+    "d3-geo": "^3.1.2",
+    "esbuild": "^0.28.2",
+    "postcss": "^8.5.35",
+    "tailwindcss": "^4.3.5",
+    "topojson-client": "^3.1.0",
+    "typescript": "^5.9.3",
+    "world-atlas": "^2.0.2"
+  },
+  "private": true
+}
