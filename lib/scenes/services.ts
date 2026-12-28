@@ -309,7 +309,7 @@ export const makeServices: MakeModel<string> = (stage: Stage) => {
   const blue = new THREE.PointLight("#2f7bff", 40, 22); blue.position.set(5, 3.5, -5);
   const warm = new THREE.PointLight("#ffc83d", 12, 16); warm.position.set(-6, 3, 5);
   scene.add(blue, warm);
-  let goal = "";
+  let goal = "", snap = false;
   const cam = { el: 25, dist: 10, y: 0.8 };
   return {
     set(id) {
@@ -317,6 +317,8 @@ export const makeServices: MakeModel<string> = (stage: Stage) => {
       goal = id;
       stage.resetTurn();
       if (!made.has(id)) { const s = { ...makers[id](), shown: made.size ? 0 : 1 }; made.set(id, s); scene.add(s.group); }
+      // On phones the view moves to another place on the page, so the new scene is simply there
+      if (matchMedia("(max-width: 1023px)").matches) { made.forEach((x, k) => (x.shown = k === id ? 1 : 0)); snap = true; }
     },
     theme(light) { blue.intensity = light ? 14 : 40; },
     frame(t, dt) {
@@ -334,6 +336,7 @@ export const makeServices: MakeModel<string> = (stage: Stage) => {
         x.group.rotation.y = stage.turn.x + (1 - k) * (id === goal ? -1.4 : 1.4) + (stage.still ? -0.42 : -0.42 + Math.sin(t * 0.24) * 0.22);
         x.frame(t, dt);
       });
+      if (snap) { dt = 9; snap = false; }
       cam.el = ease(cam.el, s.el ?? 25, dt, 4);
       cam.dist = ease(cam.dist, (s.dist ?? 10) * Math.max(0.92, 1.02 / stage.aspect), dt, 4);
       cam.y = ease(cam.y, s.y ?? 0.8, dt, 4);

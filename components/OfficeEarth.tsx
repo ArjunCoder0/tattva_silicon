@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import { locations } from "@/lib/content";
+import Backdrop from "./Backdrop";
 import Landmark from "./Landmark";
 import Stage3D from "./Stage3D";
 
@@ -19,8 +20,9 @@ export default function OfficeEarth() {
   const tab = (on: boolean) => `min-h-11 rounded px-4 font-semibold transition-colors ${on ? "bg-gold text-navy" : "text-ink hover:bg-white/10"}`;
   const inIndia = city === "India" || locations.find((l) => l.city === city)?.country === "India";
   return (
-    <section id="locations" data-theme="dark" className="overflow-hidden bg-[radial-gradient(ellipse_70%_80%_at_35%_55%,#0b2a63,#040b1f_72%)] text-ink">
-      <div className="wrap pb-14 pt-16 lg:grid lg:grid-cols-[1.75fr_1fr] lg:gap-x-10 lg:pb-20 lg:pt-20">
+    <section id="locations" data-theme="dark" className="relative overflow-hidden bg-bg text-ink">
+      <Backdrop at="35% 55%" />
+      <div className="wrap relative pb-14 pt-16 lg:grid lg:grid-cols-[1.75fr_1fr] lg:gap-x-10 lg:pb-20 lg:pt-20">
         <div className="relative">
           <h2 className="h-sec">Based in India, working worldwide</h2>
           <p className="lead mt-3">Choose an office, or drag to turn the Earth.</p>

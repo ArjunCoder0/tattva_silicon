@@ -479,7 +479,7 @@ export function createChipScene(el: HTMLCanvasElement, still: boolean): ChipScen
   };
   const draw = () => { pose(); movePulses(time); renderer.render(scene, camera); };
   const tick = (now: number) => {
-    const dt = Math.min((now - last) / 1000, 0.05);
+    const dt = Math.min(Math.max((now - last) / 1000, 0), 0.05);
     last = now;
     time += dt;
     shown += (target - shown) * (1 - Math.exp(-dt * 5));

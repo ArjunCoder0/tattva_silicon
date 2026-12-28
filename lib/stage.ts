@@ -87,11 +87,12 @@ export function createStage<V>(el: HTMLCanvasElement, overlay: HTMLElement, make
   // With motion turned off, each change is drawn once in its final position.
   const settle = () => { if (!raf) { draw(9); draw(9); } };
   const tick = (now: number) => {
-    const dt = Math.min((now - last) / 1000, 0.05);
+    // The first frame after a start can carry an older time stamp than `last`, so time must never run backwards
+    const dt = Math.min(Math.max((now - last) / 1000, 0), 0.05);
     last = now;
     time += dt;
-    draw(dt);
     raf = requestAnimationFrame(tick);
+    draw(dt);
   };
 
   // Drag to turn, tap to choose. On touch screens an up or down swipe still scrolls the page.

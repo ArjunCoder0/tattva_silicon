@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Backdrop from "@/components/Backdrop";
 import ChipExplorer from "@/components/ChipExplorer";
 import DeviceView from "@/components/DeviceView";
 import Go from "@/components/Go";
@@ -13,12 +14,13 @@ export default function Products() {
   return (
     <>
       <ChipExplorer />
-      <nav aria-label="Product groups" className="border-y border-line bg-raise"><div className="wrap flex flex-wrap gap-x-10">{productGroups.map((g) => <a key={g.id} href={`#${g.id}`} className="flex min-h-14 items-center font-semibold hover:text-sky">{g.name}</a>)}</div></nav>
+      <nav aria-label="Product groups" className="relative border-t border-line bg-raise"><div className="wrap flex flex-wrap gap-x-10">{productGroups.map((g) => <a key={g.id} href={`#${g.id}`} className="flex min-h-14 items-center font-semibold hover:text-sky">{g.name}</a>)}</div></nav>
       {productGroups.map((g, gi) => {
         const list = products.filter((p) => p.group === g.id);
         return (
-          <section key={g.id} id={g.id} className={gi % 2 ? "border-y border-line bg-raise" : ""}>
-            <div className="wrap py-20 lg:py-24">
+          <section key={g.id} id={g.id} data-theme={gi % 2 ? undefined : "light"} className={gi % 2 ? "relative overflow-hidden" : "band"}>
+            {gi % 2 === 1 && <Backdrop at="50% 55%" />}
+            <div className="wrap relative py-20 lg:py-24">
               <div className="grid gap-x-16 gap-y-4 lg:grid-cols-2 lg:items-end"><h2 className="h-sec">{g.name}</h2><p className="lead">{g.text}</p></div>
               <div className={`mt-11 grid gap-x-7 gap-y-12 ${g.id === "ip" ? "sm:grid-cols-2 xl:grid-cols-4" : "lg:grid-cols-2"}`}>
                 {list.map((p) => (

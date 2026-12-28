@@ -14,7 +14,7 @@ export default function Training() {
         <div className="mt-8 flex flex-wrap gap-3"><Go href={company.courses} className="btn btn-gold" arrow>Explore courses</Go><Go href="/contact?topic=training" className="btn btn-line">Train a team or campus</Go></div>
       </LiveHead>
 
-      <section className="wrap py-20 lg:py-24">
+      <section data-theme="light" className="band"><div className="wrap py-20 lg:py-24">
         <h2 className="h-sec">On the Academy now</h2>
         <div className="mt-9 grid gap-5 lg:grid-cols-[1.7fr_1fr]">
           {courses.map((c) => (
@@ -27,14 +27,14 @@ export default function Training() {
           ))}
         </div>
         <p className="mt-5 text-soft">You enrol, pay and learn on <Go href={company.academy} className="link">edu.tattvasilicon.com</Go>.</p>
-      </section>
+      </div></section>
 
       <JourneyTour />
 
-      <section className="wrap grid gap-x-16 gap-y-10 py-20 lg:grid-cols-[1fr_1.35fr] lg:py-24">
+      <section data-theme="light" className="band"><div className="wrap grid gap-x-16 gap-y-10 py-20 lg:grid-cols-[1fr_1.35fr] lg:py-24">
         <div><h2 className="h-sec">Four paths into the industry</h2><p className="lead mt-4">Choose by the work you want to do. The Academy has a short skills check if you are not sure where to begin.</p><Go href="https://edu.tattvasilicon.com/#ts-check" arrow className="link mt-4 inline-flex min-h-11 items-center gap-2">Check your skills</Go></div>
         <dl className="border-t border-line">{learningPaths.map((p) => <div key={p.name} className="grid gap-x-8 gap-y-1 border-b border-line py-5 sm:grid-cols-[1fr_1.7fr]"><dt className="h-sub font-display font-semibold">{p.name}</dt><dd className="text-soft">{p.text}</dd></div>)}</dl>
-      </section>
+      </div></section>
 
       <section id="universities" className="bg-[#0b3fae] text-white">
         <div className="wrap grid gap-x-16 gap-y-12 py-20 lg:grid-cols-2 lg:py-24">

@@ -16,6 +16,9 @@ Next.js, React, Tailwind CSS and three.js. Builds to plain static files.
 | What the homepage chip does beside each section | `STOPS` in `lib/chipScene.ts` |
 | Pictures | `public/images` |
 | 3D scenes on the inner pages | `lib/scenes` (one file per scene), shown by `components/Stage3D.tsx` |
+| Glow and circuit lines behind the graphics | `components/Backdrop.tsx`; colours `--glow` and `--circuit` in `app/globals.css` |
+| Light blue-white sections | `<section data-theme="light" className="band">` |
+| Still pictures of the service scenes (phones, or no 3D) | `public/images/scenes` |
 | Offices on the 3D Earth | `locations` in `lib/content.ts`; city drawings in `components/Landmark.tsx` |
 | Software demos on Products | `components/SoftwareDemo.tsx` |
 

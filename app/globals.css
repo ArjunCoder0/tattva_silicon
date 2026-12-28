@@ -15,10 +15,12 @@
   --blue: #2f7bff;
   --sky: #62ccff;
   --gold: #ffc83d;
+  --glow: rgb(24 96 226 / .42);
+  --circuit: rgb(98 170 255 / .13);
 }
-:root[data-theme="light"] {
+[data-theme="light"] {
   color-scheme: light;
-  --bg: #f7f9fd;
+  --bg: #f4f9ff;
   --raise: #ffffff;
   --ink: #071433;
   --soft: #46557a;
@@ -26,6 +28,8 @@
   --blue: #0b57e3;
   --sky: #0b6fc2;
   --gold: #ffc83d;
+  --glow: rgb(98 178 255 / .36);
+  --circuit: rgb(11 87 227 / .1);
 }
 
 @theme inline {
@@ -53,6 +57,8 @@
 }
 
 @layer components {
+  /* A light blue-white section: <section data-theme="light" className="band"> */
+  .band { color: var(--ink); background: radial-gradient(ellipse 60% 420px at 92% 0, #d6eaff, transparent), linear-gradient(#fff, #eaf4ff); }
   .wrap { width: 100%; max-width: 1360px; margin-inline: auto; padding-inline: clamp(20px, 4vw, 56px); }
   .h-hero { font-size: clamp(2.6rem, 5.6vw, 5.1rem); line-height: 1.01; letter-spacing: -0.035em; }
   .h-page { font-size: clamp(2.4rem, 4.8vw, 4.2rem); line-height: 1.03; letter-spacing: -0.03em; }
@@ -98,6 +104,15 @@
   .stop-right::before { background: linear-gradient(to left, var(--bg) 26%, color-mix(in srgb, var(--bg) 82%, transparent) 44%, transparent 64%); }
   .stop-mid::before { background: radial-gradient(ellipse 46% 30% at 50% 28%, color-mix(in srgb, var(--bg) 84%, transparent) 30%, transparent); }
 }
+
+/* Behind the 3D graphics (components/Backdrop.tsx) */
+@keyframes drift { to { transform: translate(2.6%, -2.2%); } }
+@keyframes breathe { 50% { opacity: .72; } }
+@keyframes spark { from { stroke-dashoffset: 104; } to { stroke-dashoffset: 0; } }
+.backdrop-lines { animation: drift 34s ease-in-out infinite alternate; }
+.backdrop-glow { animation: breathe 14s ease-in-out infinite; }
+.backdrop-spark { stroke-dasharray: 4 100; opacity: .55; animation: spark 13s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .backdrop-spark { display: none; } }
 
 /* Light that runs along a switched-on wire */
 @keyframes signal { to { stroke-dashoffset: -72; } }
