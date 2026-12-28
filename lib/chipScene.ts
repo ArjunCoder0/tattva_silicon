@@ -151,7 +151,7 @@ export function drawDie(g: CanvasRenderingContext2D, S: number, fine = true) {
 }
 
 /** Nickel-plated heat spreader with laser marking. Returns colour and relief. */
-function lidTexture() {
+export function lidTexture() {
   const [c, g] = canvas(1024);
   const [b, k] = canvas(1024);
   const r = rng(5);
@@ -264,8 +264,8 @@ function boardTextures(traces: Trace[], light: boolean) {
   return { map: texture(c), glow: texture(e) };
 }
 
-function waferTexture() {
-  const S = 3072, n = 11;
+export function waferTexture(S = 3072) {
+  const n = 11;
   const [c, g] = canvas(S);
   g.fillStyle = "#6c7282";
   g.fillRect(0, 0, S, S);

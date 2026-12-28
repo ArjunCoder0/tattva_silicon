@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "npx serve out",
     "typecheck": "tsc --noEmit",
-    "build:map": "node scripts/worldmap.mjs",
+    "build:earth": "node scripts/earth.mjs",
     "build:preview": "node preview/build.mjs"
   },
   "dependencies": {

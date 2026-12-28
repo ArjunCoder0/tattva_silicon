@@ -18,7 +18,7 @@ for (const f of ["display", "text"]) cpSync(join(root, `node_modules/@fontsource
 cpSync(join(root, "public/images"), join(out, "images"), { recursive: true });
 writeFileSync(join(out, "index.html"), `<!DOCTYPE html>
 <html lang="en" data-theme="dark"><head><meta charset="utf-8"><title>TattvaSilicon website preview</title>
-<meta name="claude:search" content="Preview of the TattvaSilicon business website: a dark, clean corporate site for a semiconductor company with a realistic 3D chip that moves as you scroll. Browse services, training, products, technology, partners and contact pages, build a quote list and ask the assistant.">
+<meta name="claude:search" content="Preview of the TattvaSilicon business website: a dark, clean corporate site for a semiconductor company with a realistic 3D chip that moves as you scroll. Every inner page has its own live 3D scene: a tour of services, a clickable chip and robot, a gate-to-wafer journey, a platform map, a wafer of partnerships and an Earth with the offices. Build a quote list and ask the assistant.">
 <meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="./site.css"></head>
 <body><div id="root"><h1 style="padding:40vh 8vw;font-size:2.6rem">TattvaSilicon</h1></div><script type="module" src="./main.js"></script></body></html>
 `);

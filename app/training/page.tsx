@@ -1,14 +1,18 @@
 import type { Metadata } from "next";
+import AdderLab from "@/components/AdderLab";
 import Go from "@/components/Go";
-import PageHead from "@/components/PageHead";
-import { company, courses, journey, learningPaths } from "@/lib/content";
+import JourneyTour from "@/components/JourneyTour";
+import LiveHead from "@/components/LiveHead";
+import { company, courses, learningPaths } from "@/lib/content";
 
 export const metadata: Metadata = { title: "Semiconductor training", description: "Semiconductor and VLSI courses on TattvaSilicon Academy, plus workshops for universities and engineering teams." };
 
 export default function Training() {
   return (
     <>
-      <PageHead title="Learn to design chips from people who do" text="Practising engineers teach every step, from your first logic gate to a finished layout." image="/images/die-lit.jpg" alt="Close view of a silicon die on its package"><Go href={company.courses} className="btn btn-gold" arrow>Explore courses</Go><Go href="/contact?topic=training" className="btn btn-line">Train a team or campus</Go></PageHead>
+      <LiveHead title="Learn to design chips from people who do" text="Practising engineers teach every step, from your first logic gate to a finished layout." visual={<AdderLab />}>
+        <div className="mt-8 flex flex-wrap gap-3"><Go href={company.courses} className="btn btn-gold" arrow>Explore courses</Go><Go href="/contact?topic=training" className="btn btn-line">Train a team or campus</Go></div>
+      </LiveHead>
 
       <section className="wrap py-20 lg:py-24">
         <h2 className="h-sec">On the Academy now</h2>
@@ -25,12 +29,7 @@ export default function Training() {
         <p className="mt-5 text-soft">You enrol, pay and learn on <Go href={company.academy} className="link">edu.tattvasilicon.com</Go>.</p>
       </section>
 
-      <section className="border-y border-line bg-raise py-20 lg:py-24">
-        <div className="wrap"><h2 className="h-sec">From logic gates to silicon</h2><p className="lead mt-4 max-w-[36em]">Eight stages take a design to a finished chip. Our courses follow the same order.</p></div>
-        <ol className="wrap mt-10 grid gap-x-8 sm:grid-cols-2 lg:grid-cols-4">
-          {journey.map((j, i) => <li key={j.name} className="relative border-t-2 border-sky pb-9 pt-5"><i className="absolute -top-[9px] left-0 size-4 rounded-full border-[3px] border-sky" style={{ background: i === 7 ? "var(--gold)" : "var(--raise)" }} /><h3 className="h-sub">{j.name}</h3><p className="mt-1.5 max-w-[26em] pr-4 text-soft">{j.text}</p></li>)}
-        </ol>
-      </section>
+      <JourneyTour />
 
       <section className="wrap grid gap-x-16 gap-y-10 py-20 lg:grid-cols-[1fr_1.35fr] lg:py-24">
         <div><h2 className="h-sec">Four paths into the industry</h2><p className="lead mt-4">Choose by the work you want to do. The Academy has a short skills check if you are not sure where to begin.</p><Go href="https://edu.tattvasilicon.com/#ts-check" arrow className="link mt-4 inline-flex min-h-11 items-center gap-2">Check your skills</Go></div>

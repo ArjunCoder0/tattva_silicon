@@ -1,5 +1,5 @@
 import Go from "./Go";
-import ProductVisual from "./ProductVisual";
+import ProductFigure from "./ProductFigure";
 import { QuoteButton } from "./Quote";
 import { productGroups, products, type Product } from "@/lib/content";
 
@@ -16,7 +16,7 @@ export default function ProductView({ p }: { p: Product }) {
           <p className="mt-5"><strong>Made for</strong> <span className="text-soft">{/^[A-Z][a-z]/.test(p.for) && !p.for.startsWith("SoC") ? p.for[0].toLowerCase() + p.for.slice(1) : p.for}</span></p>
           <div className="mt-8 flex flex-wrap gap-3"><QuoteButton slug={p.slug} /><Go href="/contact?topic=quote" className="btn btn-gold">Request a quote</Go></div>
         </div>
-        <ProductVisual p={p} className={p.group === "software" ? "h-[380px]" : "aspect-[4/3]"} />
+        <div className="min-w-0"><ProductFigure p={p} /></div>
       </div>
       <h2 className="h-sec mt-20">What you get</h2>
       <ul className="mt-6 grid gap-x-10 border-t border-line sm:grid-cols-2">{p.features.map((f) => <li key={f} className="border-b border-line py-4 font-display text-lg font-semibold">{f}</li>)}</ul>

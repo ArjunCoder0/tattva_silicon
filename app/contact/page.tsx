@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import ContactForm from "@/components/ContactForm";
-import WorldMap from "@/components/WorldMap";
-import { company, locations } from "@/lib/content";
+import OfficeEarth from "@/components/OfficeEarth";
+import { company } from "@/lib/content";
 
 export const metadata: Metadata = { title: "Contact us", description: "Ask for a quote, plan training or start a project with TattvaSilicon. Headquarters in Airoli, Navi Mumbai." };
 
@@ -19,13 +19,7 @@ export default function Contact() {
         </div>
         <div className="rounded-md border border-line bg-raise p-6 sm:p-9"><Suspense><ContactForm /></Suspense></div>
       </div>
-      <section id="locations" className="border-t border-line">
-        <div className="wrap py-20 lg:py-24">
-          <h2 className="h-sec">Based in India, working worldwide</h2>
-          <div className="mt-10"><WorldMap /></div>
-          <ul className="mt-10 grid gap-x-8 sm:grid-cols-2 lg:grid-cols-4">{locations.map((l) => <li key={l.city} className={`border-t-2 py-5 ${l.hq ? "border-gold" : "border-line"}`}><h3 className="h-sub">{l.city}</h3><p className="text-soft">{l.country}</p><p className="mt-1.5 leading-snug">{l.role}</p></li>)}</ul>
-        </div>
-      </section>
+      <OfficeEarth />
     </>
   );
 }

@@ -98,3 +98,8 @@
   .stop-right::before { background: linear-gradient(to left, var(--bg) 26%, color-mix(in srgb, var(--bg) 82%, transparent) 44%, transparent 64%); }
   .stop-mid::before { background: radial-gradient(ellipse 46% 30% at 50% 28%, color-mix(in srgb, var(--bg) 84%, transparent) 30%, transparent); }
 }
+
+/* Light that runs along a switched-on wire */
+@keyframes signal { to { stroke-dashoffset: -72; } }
+.signal { stroke-dasharray: 9 63; opacity: .9; animation: signal 1.4s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .signal { display: none; } }
