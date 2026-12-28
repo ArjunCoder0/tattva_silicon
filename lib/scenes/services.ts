@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { ease, type MakeModel, type Stage } from "@/lib/stage";
+import { services } from "@/lib/content";
 import { FONT, V, box, canvasTexture, glowMat, makeArm, makeBoard, makeChip, many, mat, mesh, paint, pill, rng, rod } from "./parts";
 
 /** One live scene for each service. The keys are the ids of `services` in lib/content.ts. */
@@ -303,39 +304,45 @@ const placement = (): Scene => {
 
 const makers: Record<string, () => Scene> = { "custom-silicon": chip, "robotics-iot": robot, "agentic-ai": brain, enterprise: erp, "cloud-data": cloudData, cybersecurity: shield, "semiconductor-training": training, placement };
 
-export const makeServices: MakeModel<string> = (stage: Stage) => {
-  const made = new Map<string, Scene & { shown: number }>();
+// The page opens on the robot arm placing a chip; after that each service has its own scene
+const order = ["robotics-iot", ...services.map((s) => s.id)];
+
+/** Its value is the reading position on the Services page. Between two services both scenes follow the scroll: one rises away as the next comes up. */
+export const makeServices: MakeModel<number> = (stage: Stage) => {
+  const made = new Map<string, Scene>();
   const { scene, camera } = stage;
   const blue = new THREE.PointLight("#2f7bff", 40, 22); blue.position.set(5, 3.5, -5);
   const warm = new THREE.PointLight("#ffc83d", 12, 16); warm.position.set(-6, 3, 5);
   scene.add(blue, warm);
-  let goal = "", snap = false;
+  let goal = 0, at = -1, snap = false;
   const cam = { el: 25, dist: 10, y: 0.8 };
+  const get = (id: string) => { let s = made.get(id); if (!s) { s = makers[id](); made.set(id, s); scene.add(s.group); } return s; };
   return {
-    set(id) {
-      if (!makers[id] || id === goal) return;
-      goal = id;
-      stage.resetTurn();
-      if (!made.has(id)) { const s = { ...makers[id](), shown: made.size ? 0 : 1 }; made.set(id, s); scene.add(s.group); }
+    set(v) {
+      if (Math.round(v) !== Math.round(goal)) stage.resetTurn();
       // On phones the view moves to another place on the page, so the new scene is simply there
-      if (matchMedia("(max-width: 1023px)").matches) { made.forEach((x, k) => (x.shown = k === id ? 1 : 0)); snap = true; }
+      if (matchMedia("(max-width: 1023px)").matches) { snap = v !== goal; at = v; }
+      goal = v;
     },
     theme(light) { blue.intensity = light ? 14 : 40; },
     frame(t, dt) {
-      const s = made.get(goal);
-      if (!s) return;
-      let busy = 0;
-      made.forEach((x, id) => { if (id !== goal) { x.shown = Math.max(0, x.shown - dt * 3.4); busy = Math.max(busy, x.shown); } });
-      if (busy < 0.25) s.shown = Math.min(1, s.shown + dt * 1.9);
-      made.forEach((x, id) => {
-        x.group.visible = x.shown > 0.01;
-        if (!x.group.visible) return;
-        const k = 1 - Math.pow(1 - x.shown, 3);
-        x.group.scale.setScalar(0.55 + 0.45 * k);
-        x.group.position.y = (1 - k) * (id === goal ? -3.5 : 3.5);
-        x.group.rotation.y = stage.turn.x + (1 - k) * (id === goal ? -1.4 : 1.4) + (stage.still ? -0.42 : -0.42 + Math.sin(t * 0.24) * 0.22);
+      at = at < 0 ? goal : ease(at, goal, dt, 7);
+      const i = Math.min(Math.floor(at + 0.001), order.length - 2), f = Math.max(at - i, 0);
+      const parts = f < 0.02 ? [[order[i], 0]] : f > 0.98 ? [[order[i + 1], 0]] : [[order[i], between(f, 0, 0.74)], [order[i + 1], between(f, 0.26, 1) - 1]];
+      made.forEach((x) => (x.group.visible = false));
+      for (const [id, off] of parts as [string, number][]) {
+        // off: 0 in place, towards 1 it leaves upwards, from -1 it arrives from below
+        const x = get(id), far = Math.abs(off);
+        if (far > 0.985) continue;
+        x.group.visible = true;
+        x.group.scale.setScalar(1 - far * 0.45);
+        x.group.position.y = off * 4.6;
+        x.group.rotation.y = stage.turn.x - off * 1.5 - 0.42 + (stage.still ? 0 : Math.sin(t * 0.24) * 0.22);
         x.frame(t, dt);
-      });
+      }
+      // Build the next scene while this one is at rest, so that the change itself never stutters
+      if (f < 0.02 && !made.has(order[i + 1])) get(order[i + 1]).group.visible = false;
+      const s = get(order[f > 0.5 ? i + 1 : i]);
       if (snap) { dt = 9; snap = false; }
       cam.el = ease(cam.el, s.el ?? 25, dt, 4);
       cam.dist = ease(cam.dist, (s.dist ?? 10) * Math.max(0.92, 1.02 / stage.aspect), dt, 4);

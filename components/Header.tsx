@@ -28,12 +28,14 @@ export default function Header() {
 
   const contact = <Link href="/contact" className="btn btn-gold !min-h-[46px] !px-5">Contact us{items.length > 0 && <span className="rounded bg-navy px-1.5 text-sm leading-6 text-white" aria-label={`${items.length} products in your quote list`}>{items.length}</span>}</Link>;
   // These pages open on a light section, so the header is dark-on-light there until it turns solid.
-  const overLight = !solid && !open && /^\/(contact|privacy-policy|terms-of-service)\/?$/.test(path);
+  const overLight = !solid && !open && /^\/(privacy-policy|terms-of-service)\/?$/.test(path);
+  // The Contact page is always dark at the top, also in light mode
+  const overDark = !solid && !open && /^\/contact\/?$/.test(path);
   const on = (h: string) => path === h || path.startsWith(h + "/");
 
   // The solid header is a hair see-through (.995): a fully opaque bar over a 3D canvas made Chrome cut off the canvas's bottom edge.
   return (
-    <header data-theme={overLight ? "light" : undefined} className={`fixed inset-x-0 top-0 z-40 text-ink transition-colors duration-300 ${solid || open ? "border-b border-line bg-bg/[.995]" : "border-b border-transparent bg-gradient-to-b from-bg/85 to-transparent"}`}>
+    <header data-theme={overLight ? "light" : overDark ? "dark" : undefined} className={`fixed inset-x-0 top-0 z-40 text-ink transition-colors duration-300 ${solid || open ? "border-b border-line bg-bg/[.995]" : "border-b border-transparent bg-gradient-to-b from-bg/85 to-transparent"}`}>
       <div className="wrap flex h-[76px] items-center justify-between gap-6 sm:h-[84px]">
         <Link href="/" aria-label="TattvaSilicon home"><Logo /></Link>
         <nav aria-label="Main" className="hidden items-center gap-7 lg:flex">

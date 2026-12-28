@@ -12,7 +12,10 @@ const poses: Record<Pose, { left: Angles; right: Angles }> = {
   parts: { left: { lift: 0.05, out: 0.5, turn: 0, elbow: 0.35 }, right: { lift: 0.05, out: 0.5, turn: 0, elbow: 0.35 } },
 };
 
-export const makeHumanoid: MakeModel<Pose> = (stage) => {
+/** For a film: the pose, how far the shell is open, whether the chip in the chest shows, and how awake it is (0..1). */
+export type RobotPose = { pose: Pose; apart: number; chip: boolean; awake: number };
+
+export const makeHumanoid: MakeModel<Pose | RobotPose> = (stage) => {
   const { scene, camera } = stage;
   const bot = new THREE.Group();
   scene.add(bot);
@@ -103,14 +106,22 @@ export const makeHumanoid: MakeModel<Pose> = (stage) => {
   const rim = new THREE.PointLight("#2f7bff", 50, 20); rim.position.set(4, 4, -4); scene.add(rim);
   stage.key.position.set(-3, 7, 6);
 
-  let pose: Pose = "stand", apart = 0, held = 0;
+  let pose: Pose = "stand", film: RobotPose | null = null, apart = 0, held = 0;
   const look = { x: 0, y: 0 };
   return {
-    set(v) { pose = v; stage.resetTurn(); },
+    set(v) {
+      film = typeof v === "object" ? v : null;
+      const next = typeof v === "object" ? v.pose : v;
+      if (next !== pose) stage.resetTurn();
+      pose = next;
+    },
     theme(light) { rim.intensity = light ? 14 : 50; (floor.material as THREE.ShadowMaterial).opacity = light ? 0.18 : 0.4; },
     frame(t, dt) {
       const goal = poses[pose], sway = stage.still ? 0 : Math.sin(t * 1.3);
-      apart = ease(apart, pose === "parts" ? 1 : 0, dt, 3.4);
+      apart = film ? film.apart : ease(apart, pose === "parts" ? 1 : 0, dt, 3.4);
+      brain.visible = film?.chip ?? true;
+      const awake = film?.awake ?? 1;
+      blue.color.set("#45cdff").multiplyScalar(0.06 + awake * 0.94);
       held = ease(held, pose === "carry" ? 1 : 0, dt, 4);
       for (const k of ["left", "right"] as const) {
         const a = arms[k], n = a.now, g = goal[k];
@@ -131,7 +142,7 @@ export const makeHumanoid: MakeModel<Pose> = (stage) => {
       load.position.set(0, 2.62 + sway * 0.012, 0.86);
       look.x = ease(look.x, stage.pointer.x * 0.55, dt, 4);
       look.y = ease(look.y, stage.pointer.y * 0.22, dt, 4);
-      head.rotation.set(-look.y + held * 0.22, look.x + 0.25 - stage.turn.x * 0.4, 0);
+      head.rotation.set(-look.y * awake + held * 0.22 + (1 - awake) * 0.42, (look.x + 0.25 - stage.turn.x * 0.4) * awake, 0);
       const blink = !stage.still && t % 4.3 < 0.12 ? 0.1 : 1;
       eyes.forEach((e) => (e.scale.y = blink));
       rings[1].rotation.y = t * 0.3;

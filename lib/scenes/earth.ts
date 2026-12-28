@@ -2,16 +2,21 @@ import * as THREE from "three";
 import { asset } from "@/lib/asset";
 import { locations } from "@/lib/content";
 import earth from "@/lib/earth.json";
-import { ease, type MakeModel } from "@/lib/stage";
+import { abroad } from "@/lib/offices";
+import { between, ease, track, type MakeModel } from "@/lib/stage";
 
-/** The Earth on the Contact page. Its value is a city from `locations`, "India", or null for the whole world. */
+/**
+ * The Earth on the Contact page, played by the scroll. `at`: 0 beside the form, 1 India, then one step for each city
+ * in `abroad`, and last the whole world. `pick` flies to one city. `energy` (0..1) rises as the form is filled in.
+ */
+export type EarthView = { at: number; pick: string | null; energy: number };
 const R = 2;
 const rad = THREE.MathUtils.degToRad;
 /** A point on the globe. Longitude 0 faces the camera. */
 const on = (lon: number, lat: number, r = R) => new THREE.Vector3(Math.cos(rad(lat)) * Math.sin(rad(lon)), Math.sin(rad(lat)), Math.cos(rad(lat)) * Math.cos(rad(lon))).multiplyScalar(r);
 const CYAN = "#4fd8ff", GOLD = "#ffc83d";
 
-export const makeEarth: MakeModel<string | null> = (stage) => {
+export const makeEarth: MakeModel<EarthView> = (stage) => {
   const { scene, camera, still } = stage;
   const globe = new THREE.Group();
   scene.add(globe);
@@ -102,6 +107,7 @@ export const makeEarth: MakeModel<string | null> = (stage) => {
     globe.add(g);
     return { ...l, g, out, wave, tip: p.clone().addScaledVector(out, 0.03) };
   });
+  const grows: { step: number; far: boolean; u: { value: number } }[] = [];
   const start = on(hq.lon, hq.lat, R * 1.015);
   for (const l of places) {
     if (l.hq) continue;
@@ -109,13 +115,14 @@ export const makeEarth: MakeModel<string | null> = (stage) => {
     // Lift the middle of long arcs well clear of the globe
     const high = R * (1.015 + angle * 0.42);
     const a = start.clone().lerp(middle.clone().multiplyScalar(high), 0.62), b = end.clone().lerp(middle.clone().multiplyScalar(high), 0.62);
-    const far = l.country !== "India";
+    const far = l.country !== "India", u = { value: 0 };
+    grows.push({ step: 2 + abroad.findIndex((x) => x.city === l.city), far, u });
     globe.add(new THREE.Mesh(
       new THREE.TubeGeometry(new THREE.CubicBezierCurve3(start, a, b, end), 90, far ? 0.0085 : 0.0032, 6),
       new THREE.ShaderMaterial({
-        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: flow, n: { value: far ? 2 : 1 } },
+        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: flow, n: { value: far ? 2 : 1 }, grow: u },
         vertexShader: "varying float x; void main(){ x=uv.x; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }",
-        fragmentShader: "uniform float t,n; varying float x; void main(){ float f=fract(x*n-t*.35); float p=smoothstep(.55,1.,f); gl_FragColor=vec4(mix(vec3(.2,.75,1.),vec3(1.),p),.5+.5*p); }",
+        fragmentShader: "uniform float t,n,grow; varying float x; void main(){ if(x>grow||grow<.01) discard; float head=smoothstep(.12,0.,grow-x)*step(grow,.995); float f=fract(x*n-t*.35); float p=smoothstep(.55,1.,f); p=max(p,head); gl_FragColor=vec4(mix(vec3(.2,.75,1.),vec3(1.),p),.5+.5*p); }",
       }),
     ));
   }
@@ -132,42 +139,64 @@ export const makeEarth: MakeModel<string | null> = (stage) => {
   });
   scene.add(base);
 
-  let goal: string | null = null, spin = 0;
-  const now = { lon: 40, lat: 12, dist: 11, zoom: 0 };
+  // One pose for each step. Longitude keeps growing eastward, so the Earth never spins back
+  const poses = [
+    { lon: 66, lat: 15, dist: 9.4, side: 1, zoom: 0 },
+    { lon: 80.5, lat: 21, dist: 5.4, side: 1, zoom: 1 },
+    ...abroad.map((l, i) => ({ lon: ((l.lon + 310) % 360) + 50, lat: l.lat - 3, dist: 6.6, side: i % 2 ? 1 : -1, zoom: 0 })),
+    { lon: 428, lat: 16, dist: 9.4, side: 1, zoom: 0 },
+  ];
+  const last = poses.length - 1;
+  let goal: EarthView = { at: 0, pick: null, energy: 0 }, at = -1, power = 0;
+  const now = { lon: 20, lat: 12, dist: 12, zoom: 0, side: 1 };
   const p = new THREE.Vector3(), n = new THREE.Vector3();
   const indiaAt = on(80, 24, R * 1.03);
   return {
     targets: places.map((l) => l.g).concat(ball as unknown as THREE.Group),
     set(v) {
-      if (v !== goal) stage.resetTurn();
+      if (v.pick !== goal.pick || Math.round(v.at) !== Math.round(goal.at)) stage.resetTurn();
       goal = v;
     },
     frame(time, dt) {
-      const l = places.find((x) => x.city === goal);
-      const near = goal === "India" || l?.country === "India";
+      at = at < 0 ? goal.at : ease(at, goal.at, dt, 7);
+      power = ease(power, goal.energy, dt, 3);
+      const aim = track(poses, at), i = Math.min(Math.floor(at), last - 1), f = at - i;
+      // Long flights pull back so that the whole curve of light is in view
+      aim.dist += Math.sin(Math.min(f, 1) * Math.PI) * Math.min(Math.abs(poses[i + 1].lon - poses[i].lon) / 60, 1.6) * 1.5;
+      const rest = Math.max(1 - at, at - last + 1, 0);
+      if (!still) aim.lon += Math.sin(time * 0.16) * 12 * rest;
+      const l = places.find((x) => x.city === goal.pick);
+      if (l) {
+        const india = l.country === "India";
+        Object.assign(aim, { lon: l.lon + Math.round((now.lon - l.lon) / 360) * 360, lat: l.lat, dist: india ? 4.7 : 6.2, zoom: india ? 1 : 0 });
+      }
       // On a tall phone screen the camera steps back so that the whole globe fits
-      const fit = Math.max(1, 1.02 / stage.aspect);
-      if (!goal && !still) spin += dt * 4;
-      const aim = l ? { lon: l.lon, lat: l.lat, dist: near ? 4.5 : 6 } : goal === "India" ? { lon: 80.5, lat: 21.5, dist: 4.9 } : { lon: 68 + spin, lat: 16, dist: 9.1 };
-      if (goal && spin) { now.lon -= Math.round((now.lon - aim.lon) / 360) * 360; spin = 0; }
-      const far = near ? 1 : 0;
-      now.lon = ease(now.lon, aim.lon, dt, 2.4);
-      now.lat = ease(now.lat, aim.lat, dt, 2.4);
-      now.dist = ease(now.dist, aim.dist * (goal ? 1 + (fit - 1) * 0.55 : fit), dt, 2);
-      now.zoom = ease(now.zoom, far, dt, 2.4);
-      globe.rotation.set(rad(now.lat - 6) + stage.turn.y * (1 - now.zoom * 0.7), -rad(now.lon) + stage.turn.x * (1 - now.zoom * 0.7), 0);
+      const wide = stage.wide;
+      // Phones: the card reaches higher over India, so India moves up
+      if (!wide) { aim.lat -= aim.zoom * 5; aim.dist += aim.zoom * 0.5; }
+      const fit = Math.max(1, (wide ? 1.35 : 0.98) / stage.aspect), quick = l ? 2.4 : 9;
+      now.lon = ease(now.lon, aim.lon, dt, quick);
+      now.lat = ease(now.lat, aim.lat, dt, quick);
+      now.dist = ease(now.dist, aim.dist * (1 + (fit - 1) * (aim.dist > 7.5 ? 1 : 0.6)), dt, Math.min(quick, 5));
+      now.zoom = ease(now.zoom, aim.zoom, dt, quick);
+      now.side = ease(now.side, aim.side, dt, 6);
+      stage.shift(now.side);
+      const firm = 1 - now.zoom * 0.7;
+      globe.rotation.set(rad(now.lat - 6) + stage.turn.y * firm, -rad(now.lon) + stage.turn.x * firm, 0);
       const el = rad(6);
       camera.position.set(0, Math.sin(el) * now.dist, Math.cos(el) * now.dist);
       camera.lookAt(0, -0.12 * (1 - now.zoom), 0);
       globe.updateMatrixWorld();
-      flow.value = time;
-      halo.material.opacity = (0.26 + Math.sin(time * 1.6) * 0.1) * (1 - now.zoom * 0.7);
-      mid.material.opacity = 0.45 - now.zoom * 0.25;
-      rings.forEach((g, i) => (g.rotation.y = time * (i % 2 ? -0.1 : 0.16) * (1 + i * 0.1)));
+      flow.value = still ? 1 : flow.value + dt * (1 + power * 2.2);
+      // Lines of light fold back into India, then one leaves for each city as the film gets there
+      for (const g of grows) g.u.value = g.far ? Math.max(1 - between(at, 0, 0.6), between(at, g.step - 0.85, g.step - 0.1)) : between(at, 0.45, 1);
+      halo.material.opacity = Math.min(1, (0.26 + Math.sin(time * (1.6 + power * 2)) * 0.1 + power * 0.6) * firm);
+      mid.material.opacity = Math.min(1, 0.45 - now.zoom * 0.25 + power * 0.5);
+      rings.forEach((g, k) => (g.rotation.y = time * (k % 2 ? -0.1 : 0.16) * (1 + k * 0.1)));
       dots.material.opacity = 0.85 - now.zoom * 0.5;
-      places.forEach((x, i) => {
-        const s = ((time * 0.45 + i * 0.21) % 1);
-        x.wave.scale.setScalar(0.6 + s * 2.6);
+      places.forEach((x, k) => {
+        const s = ((time * 0.45 + k * 0.21) % 1);
+        x.wave.scale.setScalar(0.6 + s * (2.6 + power * 2));
         x.wave.material.opacity = (1 - s) * 0.9;
         p.copy(x.tip).applyMatrix4(globe.matrixWorld);
         n.copy(camera.position).sub(p).normalize();
@@ -175,7 +204,7 @@ export const makeEarth: MakeModel<string | null> = (stage) => {
         stage.place(x.city, p, facing && (x.country !== "India" ? now.zoom < 0.5 : now.zoom > 0.6));
       });
       p.copy(indiaAt).applyMatrix4(globe.matrixWorld);
-      stage.place("India", p, p.clone().normalize().dot(n.copy(camera.position).sub(p).normalize()) > 0.12 && now.zoom < 0.5);
+      stage.place("India", p, p.clone().normalize().dot(n.copy(camera.position).sub(p).normalize()) > 0.12 && now.zoom < 0.5 && (at < 1 || at > last - 0.4));
     },
   };
 };

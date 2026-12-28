@@ -7,8 +7,7 @@ import ScrollStage, { HALF } from "./ScrollStage";
 
 const load = () => import("@/lib/scenes/services").then((m) => m.makeServices);
 const topic = (id: string) => (id === "placement" ? "placement" : "service");
-// The page opens on the robot arm placing a chip; after that each service has its own scene
-const scene = (at: number) => (at < 0.5 ? "robotics-iot" : services[Math.round(at) - 1].id);
+const value = (at: number) => at;
 
 /** Phones: the dark box above each service. Its still picture shows until the live scene arrives, and stays if 3D is not available. */
 const Slot = ({ id, top }: { id: string; top?: boolean }) => (
@@ -21,7 +20,7 @@ const Slot = ({ id, top }: { id: string; top?: boolean }) => (
 /** The Services page: every service has its own live scene. */
 export default function ServiceTour() {
   return (
-    <ScrollStage load={load} value={scene} phone="slots" label="Live 3D scene of the service you are reading about">
+    <ScrollStage load={load} value={value} phone="slots" label="Live 3D scene of the service you are reading about">
       <section data-step={0}>
         <Slot id="robotics-iot" top />
         <div className={`flex flex-col justify-center pb-12 pt-8 lg:min-h-svh lg:pb-14 lg:pt-28 ${HALF}`}>

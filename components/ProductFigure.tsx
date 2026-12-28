@@ -1,6 +1,6 @@
 "use client";
 import type { Product } from "@/lib/content";
-import { ChipView } from "./ChipExplorer";
+import ChipView from "./ChipView";
 import DeviceView from "./DeviceView";
 import SoftwareDemo from "./SoftwareDemo";
 

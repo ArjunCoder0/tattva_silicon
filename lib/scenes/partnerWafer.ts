@@ -1,10 +1,10 @@
 import * as THREE from "three";
 import { waferTexture } from "@/lib/chipScene";
-import { ease, type MakeModel } from "@/lib/stage";
+import { between, ease, track, type MakeModel } from "@/lib/stage";
 import { V, glowMat, mat, mesh } from "./parts";
 
-/** A wafer in four parts, one for each entry of `partnerTypes`. Its value is the index of the lifted part, or null. */
-export const makePartnerWafer: MakeModel<number | null> = (stage) => {
+/** A wafer in four parts, one for each entry of `partnerTypes`. 0 is the whole wafer, 1 to 4 lift one part each, 5 joins them. */
+export const makePartnerWafer: MakeModel<number> = (stage) => {
   const { scene, camera } = stage, R = 3, Q = Math.PI / 2, T = 0.09;
   const all = new THREE.Group(); scene.add(all);
   const map = waferTexture(), edge = mat("#7288b0", 0.25, 0.9);
@@ -25,34 +25,37 @@ export const makePartnerWafer: MakeModel<number | null> = (stage) => {
   const warm = new THREE.PointLight("#ffc83d", 26, 18); warm.position.set(-5, 3, 4);
   scene.add(blue, warm);
   const tip = V();
-  let goal: number | null = null, over: string | null = null, face = 0.2;
+  // The wafer turns the same way all along: a quarter for each step
+  const keys = [0, 1, 2, 3, 4, 5].map((k) => ({
+    turn: -(Math.min(k, 4) - 1) * Q - Q / 2 + 0.35 + (k === 0 ? -0.5 : k === 5 ? -1.9 : 0),
+    el: k === 5 ? 1.12 : k ? 0.68 : 0.8, dist: k === 5 ? 12.2 : k ? 12 : 12.4, side: k % 2 ? -1 : 1,
+  }));
+  let goal = 0, at = -1, over: string | null = null;
   return {
     targets: parts.map((p) => p.g),
-    set(v) { goal = v; if (v !== null) stage.resetTurn(); },
+    set(v) { if (Math.round(v) !== Math.round(goal)) stage.resetTurn(); goal = v; },
     hover(id) { over = id; },
     theme(light) { blue.intensity = light ? 20 : 60; warm.intensity = light ? 10 : 26; },
     frame(t, dt) {
-      if (goal === null) { if (!stage.still) face += dt * 0.09; }
-      else {
-        // Bring the chosen part round to the front
-        const want = -(goal * Q + Q / 2) + 0.35, turns = Math.round((face - want) / (Math.PI * 2));
-        face = ease(face, want + turns * Math.PI * 2, dt, 3);
-      }
-      all.rotation.y = face + stage.turn.x;
+      at = at < 0 ? goal : ease(at, goal, dt, 7);
+      const c = track(keys, at), ends = Math.max(1 - at, at - 4, 0), join = between(at, 4.3, 4.9);
+      all.rotation.y = c.turn + stage.turn.x + (stage.still ? 0 : Math.sin(t * 0.22) * 0.16 * ends);
       all.updateMatrixWorld();
       parts.forEach((p, i) => {
-        const on = goal === i;
-        p.up = ease(p.up, on ? 1 : over === String(i) ? 0.16 : 0, dt, 5);
-        p.g.position.copy(p.out).multiplyScalar(0.05 + p.up * 0.32).setY(p.up * 0.85);
-        p.rim.visible = p.up > 0.05;
-        p.shade = ease(p.shade, goal === null || on ? 1 : 0.4, dt, 5);
+        const mine = between(1 - Math.abs(at - i - 1), 0.25, 0.95), hint = over === String(i) ? 0.14 : 0, on = mine > 0.5;
+        p.up = ease(p.up, Math.max(mine, hint), dt, 12);
+        p.g.position.copy(p.out).multiplyScalar(0.05 * (1 - join) + p.up * 0.32).setY(p.up * 0.85);
+        p.rim.visible = p.up > 0.05 || join > 0.5;
+        p.shade = ease(p.shade, 1 - Math.min(1, 1 - ends) * (1 - mine) * 0.6, dt, 12);
         p.face.color.set("#c9d6f4").multiplyScalar(p.shade);
-        p.face.emissiveIntensity = ease(p.face.emissiveIntensity, on ? 0.34 : goal === null ? 0.12 : 0.04, dt, 5);
+        p.face.emissiveIntensity = ease(p.face.emissiveIntensity, 0.09 + mine * 0.4 + ends * 0.16 + join * 0.14, dt, 8);
         tip.copy(p.out).multiplyScalar(R * 0.62).add(p.g.position).applyMatrix4(all.matrixWorld);
-        stage.place(String(i), tip, true);
+        stage.place(String(i), tip, ends > 0.4 || on);
       });
       rings[1].rotation.y = t * 0.25;
-      const dist = 12.4 * Math.max(1, 1.16 / stage.aspect), el = 0.72 + stage.turn.y * 0.6;
+      rings.forEach((r, i) => r.scale.setScalar(1 + join * 0.05 * (i + 1)));
+      const wide = stage.wide, dist = c.dist * Math.max(1, (wide ? 1.75 : 1.02) / stage.aspect), el = c.el + stage.turn.y * 0.6;
+      stage.shift(c.side);
       camera.position.set(0, Math.sin(el) * dist, Math.cos(el) * dist);
       camera.lookAt(0, 0.1, 0);
     },

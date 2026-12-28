@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Backdrop from "@/components/Backdrop";
 import Go from "@/components/Go";
+import TechFilm from "@/components/TechFilm";
 import TechMap from "@/components/TechMap";
 
 export const metadata: Metadata = { title: "Technology ecosystem", description: "The hardware, AI, enterprise, cloud and security platforms TattvaSilicon engineers work with." };
@@ -8,8 +9,9 @@ export const metadata: Metadata = { title: "Technology ecosystem", description: 
 export default function Technology() {
   return (
     <>
-      <section className="relative overflow-hidden"><Backdrop at="50% 58%" /><div className="wrap relative pb-20 pt-28 lg:pb-24 lg:pt-32">
-        <div className="max-w-[720px]"><h1 className="h-page">Technology ecosystem</h1><p className="lead mt-4">The platforms our engineers build with every day, from microcontrollers to the cloud. Choose an area to see its connections.</p></div>
+      <TechFilm />
+      <section id="map" className="relative scroll-mt-0 overflow-hidden border-t border-line"><Backdrop at="50% 58%" /><div className="wrap relative pb-20 pt-24 lg:pb-24">
+        <div className="max-w-[720px]"><h2 className="h-sec">The full map</h2><p className="lead mt-3">Choose an area to see its connections.</p></div>
         <TechMap />
       </div></section>
       <section data-theme="light" className="band"><div className="wrap grid items-center gap-x-16 gap-y-6 py-14 lg:grid-cols-[1fr_auto] lg:py-16">

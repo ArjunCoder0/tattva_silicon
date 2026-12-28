@@ -5,8 +5,11 @@ import { V, dieMat, dieTexture, glowMat, makeBoard, makeChip, mat, mesh } from "
 
 const D = 3.1;
 
-/** An open chip on the Products page. Its value is the slug of the chosen block, or null. */
-export const makeDieBlocks: MakeModel<string | null> = (stage) => {
+/** `open`: how far the lid is away. `apart`: how far the layers float from each other. `lit`: the four blocks glow. All 0..1. */
+export type ChipPose = { pick: string | null; open: number; apart: number; lit: number; board: number };
+
+/** An open chip. Its value is the slug of the chosen block, or null, or a full pose when a film drives it. */
+export const makeDieBlocks: MakeModel<string | null | ChipPose> = (stage) => {
   const { scene, camera } = stage;
   const all = new THREE.Group();
   scene.add(all);
@@ -16,7 +19,7 @@ export const makeDieBlocks: MakeModel<string | null> = (stage) => {
   // The bare die takes the whole centre of the package, so each block is easy to tap
   chip.lid.scale.setScalar(1.06);
   const face = dieMat(map, 0.3);
-  mesh(new THREE.BoxGeometry(D, 0.1, D), [side, side, face, side, side, side], V(0, y0, 0), all);
+  const slab = mesh(new THREE.BoxGeometry(D, 0.1, D), [side, side, face, side, side, side], V(0, y0, 0), all);
   for (const c of [...chip.group.children]) if (c instanceof THREE.InstancedMesh && c.count === 28) c.visible = false;
 
   const blocks = Object.entries(dieArea).map(([id, [l, t, w, h]]) => {
@@ -41,21 +44,31 @@ export const makeDieBlocks: MakeModel<string | null> = (stage) => {
   const warm = new THREE.PointLight("#ffc83d", 14, 16); warm.position.set(-6, 2.4, 5);
   scene.add(blue, warm);
 
-  let goal: string | null = null, over: string | null = null, open = 0;
+  let goal: string | null = null, pose: ChipPose | null = null, over: string | null = null, open = 0;
   const cam = { az: 0.6, dist: 12, x: 0 }, cyan = new THREE.Color("#5fdcff"), gold = new THREE.Color("#ffc83d");
   return {
     targets: blocks.map((b) => b.g),
-    set(v) { goal = v; if (v) stage.resetTurn(); },
+    set(v) {
+      pose = v && typeof v === "object" ? v : null;
+      const pick = pose ? pose.pick : (v as string | null);
+      if (pick && pick !== goal) stage.resetTurn();
+      goal = pick;
+    },
     hover(id) { over = id; },
     theme(light) { blue.intensity = light ? 12 : 40; },
     frame(t, dt) {
       // The lid lifts away first and uncovers the die
-      open = Math.min(1, open + dt * 0.55);
-      const k = open * open * (3 - 2 * open);
-      chip.lid.position.y = 0.43 + k * 3.4;
+      open = pose ? pose.open : Math.min(1, open + dt * 0.55);
+      const k = pose ? open : open * open * (3 - 2 * open), apart = pose?.apart ?? 0, lit = pose?.lit ?? 1;
+      // It is a child of the package, which rises with it
+      chip.lid.position.y = 0.43 + k * 3.4 + apart * 1.35 * (1 - k);
       chip.lid.rotation.y = k * 0.5;
       chip.lid.visible = open < 0.99;
       chip.lid.scale.setScalar(1.06 * (1 - Math.max(0, k - 0.75) * 3.6));
+      chip.group.position.y = apart * 0.75;
+      slab.position.y = y0 + apart * 1.45;
+      board.group.scale.setScalar(Math.max(pose?.board ?? 1, 0.001));
+      board.group.visible = (pose?.board ?? 1) > 0.01;
       board.run(t);
       face.color.setScalar(ease(face.color.r, goal ? 0.34 : 1, dt, 5));
       face.emissiveIntensity = ease(face.emissiveIntensity, goal ? 0.05 : 0.3, dt, 5);
@@ -68,15 +81,15 @@ export const makeDieBlocks: MakeModel<string | null> = (stage) => {
       camera.lookAt(0, 0.3, 0);
       for (const b of blocks) {
         const on = b.id === goal;
-        b.up = ease(b.up, on ? 0.75 : over === b.id ? 0.14 : 0.02, dt, 5);
-        b.g.position.y = y0 + 0.05 + b.up;
+        b.up = ease(b.up, on ? 0.75 : over === b.id ? 0.14 : 0.02 + (pose ? lit * 0.12 : 0), dt, 5);
+        b.g.position.y = y0 + 0.05 + b.up + apart * 1.45;
         b.beam.scale.y = Math.max(b.up - 0.02, 0.001);
         b.beam.material.opacity = on ? 0.45 : 0;
         b.m.color.setScalar(ease(b.m.color.r, !goal || on ? 1 : 0.45, dt, 5));
-        b.m.emissiveIntensity = ease(b.m.emissiveIntensity, on ? 0.75 : goal ? 0.1 : 0.4, dt, 5);
-        for (const l of b.line) l.color.copy(on || over === b.id ? gold : cyan);
+        b.m.emissiveIntensity = ease(b.m.emissiveIntensity, on ? 0.75 : goal ? 0.1 : pose ? 0.2 + lit * 0.4 : 0.4, dt, 5);
+        for (const l of b.line) { l.color.copy(on || over === b.id ? gold : cyan).multiplyScalar(0.25 + lit * 0.75); }
         b.tip.copy(b.g.position).setY(b.g.position.y + 0.05);
-        stage.place(b.id, b.tip, open > 0.7);
+        stage.place(b.id, b.tip, pose ? lit > 0.6 : open > 0.7);
       }
     },
   };

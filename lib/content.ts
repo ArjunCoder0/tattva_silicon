@@ -8,6 +8,9 @@ export const company = {
   email: "contact@tattvasilicon.com",
   address: ["Plot No 20, Sector 17, Airoli", "Navi Mumbai 400708", "Maharashtra, India"],
   site: "https://tattvasilicon.com",
+  map: "https://www.google.com/maps/search/?api=1&query=Plot+No+20+Sector+17+Airoli+Navi+Mumbai+400708",
+  /** Social pages for the footer, such as { name: "LinkedIn", href: "https://www.linkedin.com/company/..." }. Nothing shows while this is empty. */
+  social: [] as { name: string; href: string }[],
   academy: "https://edu.tattvasilicon.com/",
   courses: "https://edu.tattvasilicon.com/course/",
 };
@@ -131,6 +134,13 @@ export const leaders = [
   { name: "Dr. Venkat Rayapati", role: "Mentor", text: "25+ years of semiconductor leadership." },
 ];
 
+/** Offices abroad get a stop of their own in the Contact page film. */
+export const cityNotes: Record<string, string> = {
+  Dubai: "Our Dubai team moves companies onto modern enterprise systems and connects them to UAE government services.",
+  Tokyo: "Tokyo is where we work on new products with partners in Japan.",
+  "Santa Clara": "In Silicon Valley we work with fabs and chip design teams.",
+};
+
 export const topics = [
   { id: "quote", label: "A product quote" },
   { id: "service", label: "A service or project" },
@@ -140,6 +150,25 @@ export const topics = [
   { id: "vendor", label: "Vendor registration" },
   { id: "other", label: "Something else" },
 ];
+
+/** The contact form: who is writing, what they can ask about, and the one extra question that helps us answer. */
+export type Audience = { id: string; name: string; text: string; org: string; topics: string[]; rename?: Record<string, string> };
+export const audienceForm: Audience[] = [
+  { id: "industry", name: "Industry", text: "Products, projects and engineers for your company", org: "Company", topics: ["service", "quote", "placement", "training", "partner", "vendor", "other"], rename: { training: "Training for our team", placement: "Hiring engineers" } },
+  { id: "university", name: "University", text: "Courses, workshops and labs for your campus", org: "University or college", topics: ["training", "placement", "quote", "partner", "other"], rename: { training: "Courses for our campus", placement: "Placements for our students" } },
+  { id: "student", name: "Student", text: "Learning chip design and finding a first role", org: "College", topics: ["training", "placement", "other"], rename: { training: "Courses and learning", placement: "Finding a role" } },
+];
+const group = { label: "How many people?", options: ["Up to 20", "20 to 60", "More than 60", "Not sure yet"] };
+const field = { label: "Which area?", options: [...learningPaths.map((l) => l.name), "Not sure yet"] };
+/** Looked up as "audience:topic" first, then "topic". */
+export const followUps: Record<string, { label: string; options: string[] }> = {
+  service: { label: "Which service?", options: ["Chip design", "Robotics and IoT", "AI and automation", "ERP and enterprise", "Cloud and data", "Cybersecurity"] },
+  training: group,
+  "student:training": { ...field, label: "What do you want to learn?" },
+  placement: field,
+  partner: { label: "What kind of partnership?", options: ["Foundry or design house", "University or college", "Technology company"] },
+  vendor: { label: "What do you supply?", options: ["Components", "Tools", "Services"] },
+};
 
 /** The assistant's answers. `match` lists words that lead a typed question to this answer. */
 export const answers = [

@@ -16,9 +16,13 @@ export type Stage = {
   turn: { x: number; y: number };
   /** Width divided by height of the view. */
   aspect: number;
+  /** True where a film has its words beside the picture (screens from 1024 px); below that they are underneath. */
+  wide: boolean;
   /** Pointer position over the view, -1..1. */
   pointer: { x: number; y: number };
   resetTurn(): void;
+  /** Slides the whole picture sideways to leave room for words: -1 is left, 1 is right. Phones and tablets stay centred. */
+  shift(x: number): void;
   /** Moves the page element marked data-at={id} to a point in the scene. */
   place(id: string, at: THREE.Vector3, visible: boolean): void;
   /** Tells the page that something in the scene was chosen. */
@@ -37,6 +41,15 @@ export type StageHandle<V> = { set(v: V): void; theme(light: boolean): void; res
 
 /** Moves a towards b, at the same speed on any screen. */
 export const ease = (a: number, b: number, dt: number, speed = 5) => a + (b - a) * (1 - Math.exp(-dt * speed));
+
+const smooth = (f: number) => f * f * (3 - 2 * f);
+/** How far v has come from a to b, 0..1, with a soft start and end. */
+export const between = (v: number, a: number, b: number) => smooth(Math.min(Math.max((v - a) / (b - a), 0), 1));
+/** Reads a list of poses like frames of a film: 1.5 is halfway from the second to the third. */
+export function track<K extends string>(poses: Record<K, number>[], at: number): Record<K, number> {
+  const i = Math.min(Math.max(Math.floor(at), 0), poses.length - 1), a = poses[i], b = poses[Math.min(i + 1, poses.length - 1)], f = smooth(Math.min(Math.max(at - i, 0), 1));
+  return Object.fromEntries((Object.keys(a) as K[]).map((k) => [k, a[k] + (b[k] - a[k]) * f])) as Record<K, number>;
+}
 
 export function createStage<V>(el: HTMLCanvasElement, overlay: HTMLElement, make: MakeModel<V>, still: boolean, onPick: (id: string) => void): StageHandle<V> {
   const renderer = new THREE.WebGLRenderer({ canvas: el, antialias: true, alpha: true, powerPreference: "high-performance" });
@@ -61,8 +74,13 @@ export function createStage<V>(el: HTMLCanvasElement, overlay: HTMLElement, make
   const at = new THREE.Vector3();
   const marks = new Map<string, HTMLElement | null>();
   const stage: Stage = {
-    scene, camera, renderer, key, still, aspect: 1, turn: { x: 0, y: 0 }, pointer: { x: 0, y: 0 },
+    scene, camera, renderer, key, still, aspect: 1, wide: false, turn: { x: 0, y: 0 }, pointer: { x: 0, y: 0 },
     resetTurn() { goal.x = goal.y = 0; },
+    shift(x) {
+      // Phones and tablets: a little lower, clear of the header
+      const [dx, dy] = stage.wide ? [x * 0.225, 0.02] : [0, 0.05];
+      camera.setViewOffset(w, h, -dx * w, -dy * h, w, h);
+    },
     place(id, p, visible) {
       if (!marks.has(id)) marks.set(id, overlay.querySelector<HTMLElement>(`[data-at="${id}"]`));
       const m = marks.get(id);
@@ -88,7 +106,7 @@ export function createStage<V>(el: HTMLCanvasElement, overlay: HTMLElement, make
   const settle = () => { if (!raf) { draw(9); draw(9); } };
   const tick = (now: number) => {
     // The first frame after a start can carry an older time stamp than `last`, so time must never run backwards
-    const dt = Math.min(Math.max((now - last) / 1000, 0), 0.05);
+    const dt = Math.min(Math.max((now - last) / 1000, 0), 0.1);
     last = now;
     time += dt;
     raf = requestAnimationFrame(tick);
@@ -148,6 +166,7 @@ export function createStage<V>(el: HTMLCanvasElement, overlay: HTMLElement, make
       w = el.clientWidth || 1;
       h = el.clientHeight || 1;
       stage.aspect = w / h;
+      stage.wide = w >= 1000;
       renderer.setPixelRatio(Math.min(devicePixelRatio, w < 800 ? 1.5 : 1.75));
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
